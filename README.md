@@ -1,5 +1,9 @@
 # 🚀 Shipped — AI Day Planner
 
+**Live Demo:** https://shipped-demo-lime.vercel.app
+
+**Demo Video:** https://www.youtube.com/watch?v=-Fd5Jf6IGvQ
+
 **Plan your day in 30 seconds. Ship your goals.**
 
 Shipped turns a chaotic to-do list into a time-blocked day tuned to your energy curve — deep work in the morning peak, admin after lunch, breaks protected. One tap generates your AI day plan; a focus timer, daily ritual (morning check-in + evening review), and streaks keep you coming back; a shareable weekly review card grows the loop.
@@ -19,6 +23,18 @@ The video walks through the real app end-to-end: onboarding → one-tap AI day p
 | ![Today](assets/screenshots/today.png) | ![Plan](assets/screenshots/plan.png) | ![Paywall](assets/screenshots/paywall.png) |
 
 (All screenshots are 1179×2556, captured from the real app — no device frames.)
+
+## Demo site (`web/`)
+
+A self-contained static landing page (plain HTML/CSS/JS — independent of the app
+codebase) with the hero, feature walkthrough, embedded demo video, Pro/pricing
+story, and growth-loop pitch. Built for the "Live Demo" field in the submission.
+
+Deploy (run by the maintainer — never in CI or by builders):
+
+```bash
+cd web && vercel deploy
+```
 
 ## Features
 

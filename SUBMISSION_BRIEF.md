@@ -3,6 +3,7 @@
 **Entrant:** Solana Minter (solo) · solanaminter@gmail.com
 **Links:** GitHub https://github.com/solanaminter · LinkedIn https://linkedin.com/in/solanaminter
 **Deadline:** September 30, 2026, 11:45 PM PDT
+**Live demo:** https://shipped-demo-lime.vercel.app
 **Not a student — do not enter the student-only Next Gen Award.**
 
 ## What it is
