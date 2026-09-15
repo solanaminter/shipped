@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#12081F",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "com.greenrobin.shipped",
+      "permissions": [],
+      "versionCode": 1
+    },
+    "extra": {
+      "eas": {
+        "projectId": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "icon": "./assets/icon.png",
+    "ios": {
+      "buildNumber": "1",
+      "bundleIdentifier": "com.greenrobin.shipped",
+      "infoPlist": {
+        "NSUserNotificationsUsageDescription": "Shipped sends two quiet daily reminders: one to plan your day, one for your evening review. That's it."
+      },
+      "supportsTablet": true
+    },
+    "name": "Shipped \u2014 AI Day Planner",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-notifications",
+      "expo-sharing",
+      [
+        "onesignal-expo-plugin",
+        {
+          "mode": "development"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#12081F",
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain"
+        }
+      ]
+    ],
+    "slug": "shipped",
+    "userInterfaceStyle": "dark",
+    "version": "1.0.0",
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

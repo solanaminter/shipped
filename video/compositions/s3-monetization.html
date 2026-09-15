@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+  <head><meta charset="UTF-8" /></head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute; inset: 0; overflow: hidden;
+          background: #0e0a16; color: #f5f2ff;
+          font-family: Inter, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+        }
+        .glow { position: absolute; width: 1000px; height: 1000px; left: -260px; top: 40px;
+          background: radial-gradient(circle, rgba(139,92,246,.22) 0%, rgba(139,92,246,0) 62%);
+          pointer-events: none; }
+        .phone {
+          position: absolute; left: 170px; top: 70px;
+          width: 458px; height: 969px; border-radius: 62px;
+          background: #000; padding: 14px;
+          box-shadow: 0 0 90px rgba(139,92,246,.35), 0 30px 80px rgba(0,0,0,.6);
+          border: 2px solid #2c2140;
+        }
+        .phone video { width: 430px; height: 941px; border-radius: 48px; display: block; background: #14101d; }
+        .copy { position: absolute; left: 740px; top: 130px; width: 1040px; }
+        .kicker { font-size: 30px; letter-spacing: .34em; color: #a78bfa; font-weight: 700; margin: 0 0 26px; }
+        h2 { font-size: 88px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; margin: 0 0 50px; }
+        h2 .v { color: #a78bfa; }
+        .cards { display: flex; gap: 28px; margin-bottom: 40px; }
+        .card { flex: 1; background: #1c142b; border: 2px solid #3a2c58; border-radius: 30px;
+          padding: 34px 30px; position: relative; }
+        .card.hot { border-color: #8b5cf6; background: linear-gradient(160deg, #241a3d, #1a1230);
+          box-shadow: 0 0 44px rgba(139,92,246,.35); }
+        .badge { position: absolute; top: -22px; right: 24px; background: #8b5cf6; color: #fff;
+          font-size: 22px; font-weight: 800; letter-spacing: .08em; padding: 8px 20px; border-radius: 999px; }
+        .card .per { font-size: 26px; color: #a89cc9; font-weight: 600; margin: 0 0 10px; }
+        .card .price { font-size: 64px; font-weight: 800; letter-spacing: -0.03em; margin: 0; }
+        .card .price small { font-size: 28px; color: #a89cc9; font-weight: 600; }
+        .card .save { margin: 12px 0 0; font-size: 26px; color: #a78bfa; font-weight: 700; }
+        .trial { display: inline-flex; align-items: center; gap: 18px; background: #241a3d;
+          border: 2px dashed #8b5cf6; border-radius: 999px; padding: 20px 40px; margin-bottom: 36px; }
+        .trial .t1 { font-size: 34px; font-weight: 800; }
+        .trial .t2 { font-size: 26px; color: #a89cc9; }
+        .foot { font-size: 27px; color: #a89cc9; line-height: 1.5; max-width: 920px; margin: 0; }
+        .foot b { color: #f5f2ff; }
+      </style>
+
+      <div id="root" data-composition-id="s3-monetization" data-width="1920" data-height="1080">
+        <div class="glow" data-layout-allow-overflow></div>
+        <div class="phone" id="phone">
+          <video id="foot" src="assets/clip_paywall.mp4" data-start="0" data-duration="16"
+            muted playsinline></video>
+        </div>
+        <div class="copy">
+          <p class="kicker" id="kick">MONETIZATION · REVENUECAT</p>
+          <h2 id="head">Free to start.<br/><span class="v">Pro to fly.</span></h2>
+          <div class="cards">
+            <div class="card" id="c1">
+              <p class="per">MONTHLY</p>
+              <p class="price">$7.99<small>/mo</small></p>
+            </div>
+            <div class="card hot" id="c2">
+              <div class="badge">BEST VALUE</div>
+              <p class="per">ANNUAL</p>
+              <p class="price">$49.99<small>/yr</small></p>
+              <p class="save">Save 48% vs monthly</p>
+            </div>
+          </div>
+          <div class="trial" id="trial">
+            <span class="t1">🎁 7-day free trial</span>
+            <span class="t2">on both plans · cancel anytime</span>
+          </div>
+          <p class="foot" id="foot2"><b>Real purchase, real billing.</b> Shipped Pro unlocks unlimited plans,
+            smart re-plans and focus analytics — billed securely through RevenueCat
+            on the App Store and Google Play.</p>
+        </div>
+      </div>
+
+      <script>
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#root", { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0);
+        tl.fromTo("#phone", { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.8, ease: "power3.out" }, 0.15);
+        tl.fromTo("#kick", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5 }, 0.4);
+        tl.fromTo("#head", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.55);
+        tl.fromTo("#c1", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 1.4);
+        tl.fromTo("#c2", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 1.65);
+        tl.fromTo("#trial", { opacity: 0, scale: 0.9, transformOrigin: "50% 50%" },
+          { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.6)" }, 2.2);
+        tl.fromTo("#foot2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.55 }, 2.7);
+        tl.to("#phone", { y: -10, duration: 2.6, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.2);
+        tl.fromTo("#root", { opacity: 1 }, { opacity: 0, duration: 0.5, ease: "power1.in", immediateRender: false }, 15.5);
+        window.__timelines["s3-monetization"] = tl;
+      </script>
+    </template>
+  </body>
+</html>

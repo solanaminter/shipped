@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0e0a16; }
+      #root { width: 100%; height: 100%; position: relative; }
+      .slot { position: absolute; inset: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="91.5"
+      data-width="1920" data-height="1080">
+
+      <div id="slot1" class="slot clip" data-composition-id="s1-hook"
+        data-composition-src="compositions/s1-hook.html"
+        data-start="0" data-duration="9.5" data-track-index="0"
+        data-width="1920" data-height="1080"></div>
+
+      <div id="slot2" class="slot clip" data-composition-id="s2-walkthrough"
+        data-composition-src="compositions/s2-walkthrough.html"
+        data-start="9.5" data-duration="21.5" data-track-index="0"
+        data-width="1920" data-height="1080"></div>
+
+      <div id="slot3" class="slot clip" data-composition-id="s3-monetization"
+        data-composition-src="compositions/s3-monetization.html"
+        data-start="31" data-duration="16" data-track-index="0"
+        data-width="1920" data-height="1080"></div>
+
+      <div id="slot4" class="slot clip" data-composition-id="s4-architecture"
+        data-composition-src="compositions/s4-architecture.html"
+        data-start="47" data-duration="18.5" data-track-index="0"
+        data-width="1920" data-height="1080"></div>
+
+      <div id="slot5" class="slot clip" data-composition-id="s5-growth"
+        data-composition-src="compositions/s5-growth.html"
+        data-start="65.5" data-duration="16" data-track-index="0"
+        data-width="1920" data-height="1080"></div>
+
+      <div id="slot6" class="slot clip" data-composition-id="s6-outro"
+        data-composition-src="compositions/s6-outro.html"
+        data-start="81.5" data-duration="10" data-track-index="0"
+        data-width="1920" data-height="1080"></div>
+
+      <audio id="vo1" src="assets/vo_s1_hook.mp3" data-start="0.3" data-track-index="10"></audio>
+      <audio id="vo2" src="assets/vo_s2_walkthrough.mp3" data-start="10" data-track-index="11"></audio>
+      <audio id="vo3" src="assets/vo_s3_monetization.mp3" data-start="31.5" data-track-index="12"></audio>
+      <audio id="vo4" src="assets/vo_s4_architecture.mp3" data-start="47.5" data-track-index="13"></audio>
+      <audio id="vo5" src="assets/vo_s5_growth.mp3" data-start="66" data-track-index="14"></audio>
+      <audio id="vo6" src="assets/vo_s6_outro.mp3" data-start="82" data-track-index="15"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
