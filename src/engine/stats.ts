@@ -19,19 +19,13 @@ export interface WeekStats {
   shareText: string;
 }
 
-function mondayOf(ymd: string): string {
-  const d = new Date(`${ymd}T12:00:00`);
+export function weekRange(today: string): string[] {
+  const d = new Date(`${today}T12:00:00`);
   const dow = (d.getDay() + 6) % 7; // Monday = 0
   d.setDate(d.getDate() - dow);
-  return d.toISOString().slice(0, 10);
-}
-
-export function weekRange(today: string): string[] {
-  const start = mondayOf(today);
-  const out: string[] = [];
-  const d = new Date(`${start}T12:00:00`);
+  const out: string[] = new Array(7);
   for (let i = 0; i < 7; i++) {
-    out.push(d.toISOString().slice(0, 10));
+    out[i] = d.toISOString().slice(0, 10);
     d.setDate(d.getDate() + 1);
   }
   return out;
@@ -39,7 +33,15 @@ export function weekRange(today: string): string[] {
 
 export function summarizeWeek(records: DayRecord[], today: string): WeekStats {
   const days = weekRange(today);
-  const byDate = new Map(records.map((r) => [r.date, r]));
+  const weekStart = days[0];
+  const weekEnd = days[6];
+  const byDate = new Map<string, DayRecord>();
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    if (r.date >= weekStart && r.date <= weekEnd) {
+      byDate.set(r.date, r);
+    }
+  }
   let tasksDone = 0;
   let focusMin = 0;
   let plans = 0;

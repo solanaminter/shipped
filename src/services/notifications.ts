@@ -45,27 +45,30 @@ export async function requestReminderPermission(): Promise<boolean> {
 export async function scheduleDailyReminders(dayStartHour: number): Promise<void> {
   if (!Notifications || Platform.OS === 'web') return;
   try {
-    await Notifications.cancelScheduledNotificationAsync(MORNING_ID).catch(() => {});
-    await Notifications.cancelScheduledNotificationAsync(EVENING_ID).catch(() => {});
+    await Promise.all([
+      Notifications.cancelScheduledNotificationAsync(MORNING_ID).catch(() => {}),
+      Notifications.cancelScheduledNotificationAsync(EVENING_ID).catch(() => {}),
+    ]);
 
     const morningHour = Math.max(6, dayStartHour - 1);
-    await Notifications.scheduleNotificationAsync({
-      identifier: MORNING_ID,
-      content: {
-        title: '☀️ Plan your day in 30 seconds',
-        body: 'Your AI day plan is one tap away. Protect the streak.',
-      },
-      trigger: { type: 'daily', hour: morningHour, minute: 30 },
-    });
-
-    await Notifications.scheduleNotificationAsync({
-      identifier: EVENING_ID,
-      content: {
-        title: '🌙 Evening review',
-        body: 'Rate your day and lock in tomorrow’s intentions.',
-      },
-      trigger: { type: 'daily', hour: 20, minute: 30 },
-    });
+    await Promise.all([
+      Notifications.scheduleNotificationAsync({
+        identifier: MORNING_ID,
+        content: {
+          title: '☀️ Plan your day in 30 seconds',
+          body: 'Your AI day plan is one tap away. Protect the streak.',
+        },
+        trigger: { type: 'daily', hour: morningHour, minute: 30 },
+      }),
+      Notifications.scheduleNotificationAsync({
+        identifier: EVENING_ID,
+        content: {
+          title: '🌙 Evening review',
+          body: 'Rate your day and lock in tomorrow’s intentions.',
+        },
+        trigger: { type: 'daily', hour: 20, minute: 30 },
+      }),
+    ]);
     analytics.track('focus_started', { reminders: true });
   } catch {
     /* notifications are best-effort */
@@ -75,8 +78,10 @@ export async function scheduleDailyReminders(dayStartHour: number): Promise<void
 export async function cancelDailyReminders(): Promise<void> {
   if (!Notifications || Platform.OS === 'web') return;
   try {
-    await Notifications.cancelScheduledNotificationAsync(MORNING_ID).catch(() => {});
-    await Notifications.cancelScheduledNotificationAsync(EVENING_ID).catch(() => {});
+    await Promise.all([
+      Notifications.cancelScheduledNotificationAsync(MORNING_ID).catch(() => {}),
+      Notifications.cancelScheduledNotificationAsync(EVENING_ID).catch(() => {}),
+    ]);
   } catch {
     /* ignore */
   }

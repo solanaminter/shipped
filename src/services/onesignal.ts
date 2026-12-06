@@ -20,6 +20,7 @@ function loadOneSignal(): any | null {
 
 class OneSignalService {
   private ready = false;
+  private sdk: any | null = null;
 
   async init(): Promise<boolean> {
     const appId = config.oneSignalAppId;
@@ -29,6 +30,7 @@ class OneSignalService {
       sdk.initialize(appId);
       // Thoughtful, minimal prompts: only after the user finishes onboarding.
       sdk.Notifications.requestPermission(false);
+      this.sdk = sdk;
       this.ready = true;
       return true;
     } catch {
@@ -42,19 +44,18 @@ class OneSignalService {
 
   /** Tag the live streak so OneSignal journeys can branch on it. */
   async setStreakTag(streak: number): Promise<void> {
-    if (!this.ready) return;
+    if (!this.ready || !this.sdk) return;
     try {
-      const sdk = loadOneSignal();
-      sdk?.User?.addTag('streak_days', String(streak));
+      this.sdk.User?.addTag('streak_days', String(streak));
     } catch {
       /* ignore */
     }
   }
 
   async login(userId: string): Promise<void> {
-    if (!this.ready) return;
+    if (!this.ready || !this.sdk) return;
     try {
-      loadOneSignal()?.login(userId);
+      this.sdk.login(userId);
     } catch {
       /* ignore */
     }

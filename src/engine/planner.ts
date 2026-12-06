@@ -57,6 +57,23 @@ export interface PlanOptions {
 }
 
 const PRIORITY_W: Record<Priority, number> = { high: 3, medium: 2, low: 1 };
+const MS_PER_DAY = 86400000;
+
+function parseEpochDay(ymd: string): number {
+  if (ymd.length === 10 && ymd.charCodeAt(4) === 45 && ymd.charCodeAt(7) === 45) {
+    const y =
+      (ymd.charCodeAt(0) - 48) * 1000 +
+      (ymd.charCodeAt(1) - 48) * 100 +
+      (ymd.charCodeAt(2) - 48) * 10 +
+      (ymd.charCodeAt(3) - 48);
+    const m = (ymd.charCodeAt(5) - 48) * 10 + (ymd.charCodeAt(6) - 48);
+    const d = (ymd.charCodeAt(8) - 48) * 10 + (ymd.charCodeAt(9) - 48);
+    if (y >= 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return Date.UTC(y, m - 1, d) / MS_PER_DAY;
+    }
+  }
+  return Math.round(new Date(`${ymd}T12:00:00`).getTime() / MS_PER_DAY);
+}
 
 function clampEstimate(m: number): number {
   if (!Number.isFinite(m)) return 30;
@@ -66,14 +83,12 @@ function clampEstimate(m: number): number {
 /** Days from `today` (YYYY-MM-DD) to `due` (YYYY-MM-DD). Negative = overdue. */
 export function daysUntil(today: string, due?: string): number | null {
   if (!due) return null;
-  const t = new Date(`${today}T12:00:00`);
-  const d = new Date(`${due}T12:00:00`);
-  return Math.round((d.getTime() - t.getTime()) / 86400000);
+  return parseEpochDay(due) - parseEpochDay(today);
 }
 
-function urgencyMultiplier(today: string, due?: string): number {
-  const n = daysUntil(today, due);
-  if (n === null) return 1;
+function urgencyMultiplierForDay(todayDay: number, due?: string): number {
+  if (!due) return 1;
+  const n = parseEpochDay(due) - todayDay;
   if (n <= 0) return 3; // overdue or due today
   if (n === 1) return 2;
   if (n <= 7) return 1.4;
@@ -87,20 +102,17 @@ export interface ScoredTask extends TaskInput {
 
 /** Rank tasks by priority x urgency x energy-fit. Deterministic. */
 export function scoreTasks(tasks: TaskInput[], today: string): ScoredTask[] {
-  return tasks
-    .filter((t) => !t.done)
-    .map((t) => {
-      const estimateMin = clampEstimate(t.estimateMin);
-      const score =
-        PRIORITY_W[t.priority] * urgencyMultiplier(today, t.dueDate) * estimateMin;
-      return { ...t, estimateMin, score };
-    })
-    .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
-}
-
-function toMin(hhmm: string): number {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
+  const todayDay = parseEpochDay(today);
+  const scored: ScoredTask[] = [];
+  for (let i = 0; i < tasks.length; i++) {
+    const t = tasks[i];
+    if (t.done) continue;
+    const estimateMin = clampEstimate(t.estimateMin);
+    const score =
+      PRIORITY_W[t.priority] * urgencyMultiplierForDay(todayDay, t.dueDate) * estimateMin;
+    scored.push({ ...t, estimateMin, score });
+  }
+  return scored.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
 }
 
 function toHHMM(min: number): string {
@@ -138,9 +150,12 @@ export function planDay(
 
   const blocks: PlanBlock[] = [];
   const unscheduled: TaskInput[] = [];
+  const unscheduledIds = new Set<string>();
+  const placedIds = new Set<string>();
   const ranked = scoreTasks(tasks, today);
 
   let cursor = dayStartHour * 60;
+  let focusMin = 0;
 
   const push = (kind: BlockKind, title: string, minutes: number, taskId?: string) => {
     if (minutes <= 0) return;
@@ -153,6 +168,8 @@ export function planDay(
       end: toHHMM(cursor + minutes),
       minutes,
     });
+    if (taskId) placedIds.add(taskId);
+    if (kind === 'focus') focusMin += minutes;
     cursor += minutes;
   };
 
@@ -165,8 +182,20 @@ export function planDay(
   push('ritual', 'Morning ritual — pick your top 3', 5);
 
   // Split ranked tasks: high-energy first pass (morning peak), rest after.
-  const highEnergy = ranked.filter((t) => t.energy === 'high');
-  const rest = ranked.filter((t) => t.energy !== 'high');
+  const highEnergy: ScoredTask[] = [];
+  const rest: ScoredTask[] = [];
+  for (let i = 0; i < ranked.length; i++) {
+    const t = ranked[i];
+    if (t.energy === 'high') highEnergy.push(t);
+    else rest.push(t);
+  }
+
+  const markUnscheduled = (t: ScoredTask) => {
+    if (!unscheduledIds.has(t.id)) {
+      unscheduledIds.add(t.id);
+      unscheduled.push(t);
+    }
+  };
 
   const scheduleTask = (t: ScoredTask): void => {
     let remaining = t.estimateMin;
@@ -179,7 +208,7 @@ export function planDay(
       }
       if (cursor >= dayEnd - 15) {
         // Not enough room left for anything meaningful.
-        if (firstPlacement) unscheduled.push(t);
+        if (firstPlacement) markUnscheduled(t);
         return;
       }
       let chunk = Math.min(remaining, focusBlockMin, dayEnd - 15 - cursor);
@@ -200,7 +229,7 @@ export function planDay(
             push('meal', 'Lunch — step away from the screen', lunchEnd - cursor);
             continue;
           }
-          if (firstPlacement) unscheduled.push(t);
+          if (firstPlacement) markUnscheduled(t);
           return;
         }
       }
@@ -215,22 +244,29 @@ export function planDay(
   };
 
   // Pass 1: high-energy tasks inside the morning peak when possible.
-  for (const t of highEnergy) {
+  const overflowHigh: ScoredTask[] = [];
+  for (let i = 0; i < highEnergy.length; i++) {
+    const t = highEnergy[i];
     if (cursor < morningPeakEnd) scheduleTask(t);
-    else rest.unshift(t);
+    else overflowHigh.push(t);
   }
-  // Pass 2: everything else in ranked order.
-  const seen = new Set(blocks.map((b) => b.taskId).filter(Boolean));
-  for (const t of rest) {
-    if (seen.has(t.id)) continue;
+  // Pass 2: overflow high-energy tasks (preserving prior unshift order) then rest.
+  for (let i = overflowHigh.length - 1; i >= 0; i--) {
+    const t = overflowHigh[i];
+    if (placedIds.has(t.id)) continue;
+    scheduleTask(t);
+  }
+  for (let i = 0; i < rest.length; i++) {
+    const t = rest[i];
+    if (placedIds.has(t.id)) continue;
     scheduleTask(t);
   }
 
   // Anything ranked but never placed is unscheduled.
-  const placedIds = new Set(blocks.map((b) => b.taskId).filter(Boolean) as string[]);
-  for (const t of ranked) {
-    if (!placedIds.has(t.id) && !unscheduled.some((u) => u.id === t.id)) {
-      unscheduled.push(t);
+  for (let i = 0; i < ranked.length; i++) {
+    const t = ranked[i];
+    if (!placedIds.has(t.id)) {
+      markUnscheduled(t);
     }
   }
 
@@ -241,15 +277,15 @@ export function planDay(
   }
 
   // Quality score: weighted share of task-minutes scheduled.
-  const totalWeight = ranked.reduce((s, t) => s + t.score, 0);
-  const scheduledWeight = ranked
-    .filter((t) => placedIds.has(t.id))
-    .reduce((s, t) => s + t.score, 0);
+  let totalWeight = 0;
+  let scheduledWeight = 0;
+  for (let i = 0; i < ranked.length; i++) {
+    const t = ranked[i];
+    totalWeight += t.score;
+    if (placedIds.has(t.id)) scheduledWeight += t.score;
+  }
   const score = totalWeight === 0 ? 100 : Math.round((scheduledWeight / totalWeight) * 100);
 
-  const focusMin = blocks
-    .filter((b) => b.kind === 'focus')
-    .reduce((s, b) => s + b.minutes, 0);
   const taskCount = placedIds.size;
   const deepWorkFirst = highEnergy.length > 0 && placedIds.size > 0;
   const summary =

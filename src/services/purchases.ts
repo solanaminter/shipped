@@ -71,6 +71,7 @@ class PurchasesService {
   private listeners = new Set<Listener>();
   private cachedPro = false;
   private offeringsCache: PackageView[] | null = null;
+  private rcPackagesById = new Map<string, any>();
 
   async init(): Promise<void> {
     const sdk = loadPurchases();
@@ -153,20 +154,24 @@ class PurchasesService {
         const offerings = await this.sdk.getOfferings();
         const current = offerings?.current;
         if (current?.availablePackages?.length) {
-          const mapped: PackageView[] = current.availablePackages.map((p: any) => ({
-            identifier: p.identifier,
-            productId: p.product?.identifier ?? p.identifier,
-            priceString: p.product?.priceString ?? '',
-            period:
-              p.packageType === 'MONTHLY'
-                ? 'monthly'
-                : p.packageType === 'ANNUAL'
-                  ? 'annual'
-                  : p.packageType === 'LIFETIME'
-                    ? 'lifetime'
-                    : 'unknown',
-            trialDays: p.product?.introPricePeriod ? 7 : null,
-          }));
+          this.rcPackagesById.clear();
+          const mapped: PackageView[] = current.availablePackages.map((p: any) => {
+            this.rcPackagesById.set(p.identifier, p);
+            return {
+              identifier: p.identifier,
+              productId: p.product?.identifier ?? p.identifier,
+              priceString: p.product?.priceString ?? '',
+              period:
+                p.packageType === 'MONTHLY'
+                  ? 'monthly'
+                  : p.packageType === 'ANNUAL'
+                    ? 'annual'
+                    : p.packageType === 'LIFETIME'
+                      ? 'lifetime'
+                      : 'unknown',
+              trialDays: p.product?.introPricePeriod ? 7 : null,
+            };
+          });
           this.offeringsCache = mapped;
           return mapped;
         }
@@ -186,10 +191,13 @@ class PurchasesService {
     analytics.track('purchase_started', { productId: pkg.productId, mode: this.mode });
     if (this.mode === 'revenuecat' && this.sdk) {
       try {
-        const offerings = await this.sdk.getOfferings();
-        const rcPkg = offerings?.current?.availablePackages?.find(
-          (p: any) => p.identifier === pkg.identifier,
-        );
+        let rcPkg = this.rcPackagesById.get(pkg.identifier);
+        if (!rcPkg) {
+          const offerings = await this.sdk.getOfferings();
+          const avail = offerings?.current?.availablePackages ?? [];
+          for (const p of avail) this.rcPackagesById.set(p.identifier, p);
+          rcPkg = this.rcPackagesById.get(pkg.identifier);
+        }
         if (!rcPkg) return { success: false, trialStarted: false };
         const { customerInfo } = await this.sdk.purchasePackage(rcPkg);
         const pro = this.entitlementActive(customerInfo);

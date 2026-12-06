@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, type, radius } from '../theme';
@@ -25,8 +25,13 @@ export function RitualScreen() {
 
   const today = todayKey();
   const rec = dayRecords[today];
-  const streak = currentStreak(Object.values(dayRecords), today);
-  const longest = longestStreak(Object.values(dayRecords));
+  const { streak, longest } = useMemo(() => {
+    const records = Object.values(dayRecords);
+    return {
+      streak: currentStreak(records, today),
+      longest: longestStreak(records),
+    };
+  }, [dayRecords, today]);
   const complete = rec ? isCompleteDay(rec) : false;
 
   const [draft, setDraft] = useState(intentions.join('\n'));
@@ -37,18 +42,24 @@ export function RitualScreen() {
     analytics.track('checkin_saved', { count: items.length });
   };
 
-  const weekDots = (() => {
-    const out: Array<{ date: string; done: boolean; isToday: boolean }> = [];
+  const weekDots = useMemo(() => {
+    const dayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const out: Array<{ date: string; done: boolean; isToday: boolean; label: string }> = [];
     const d = new Date(`${today}T12:00:00`);
     for (let i = 6; i >= 0; i--) {
       const dt = new Date(d);
       dt.setDate(dt.getDate() - i);
       const key = dt.toISOString().slice(0, 10);
       const r = dayRecords[key];
-      out.push({ date: key, done: r ? isCompleteDay(r) : false, isToday: key === today });
+      out.push({
+        date: key,
+        done: r ? isCompleteDay(r) : false,
+        isToday: key === today,
+        label: dayLabels[dt.getDay()],
+      });
     }
     return out;
-  })();
+  }, [dayRecords, today]);
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -81,7 +92,7 @@ export function RitualScreen() {
                   {w.done && <Text style={styles.dotCheck}>✓</Text>}
                 </View>
                 <Text style={[type.caption, { color: colors.faint }]}>
-                  {['S', 'M', 'T', 'W', 'T', 'F', 'S'][new Date(`${w.date}T12:00:00`).getDay()]}
+                  {w.label}
                 </Text>
               </View>
             ))}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Vibration } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, type, radius } from '../theme';
@@ -73,7 +73,7 @@ export function FocusScreen({ navigation }: { navigation: any }) {
     setDone(false);
   };
 
-  const active = tasks.filter((t) => !t.done);
+  const active = useMemo(() => tasks.filter((t) => !t.done), [tasks]);
   const progress = 1 - remaining / (preset * 60);
 
   return (
