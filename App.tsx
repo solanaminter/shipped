@@ -64,20 +64,31 @@ export default function App() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    let unsubscribePro: (() => void) | undefined;
+
     (async () => {
-      await configureNotificationHandler();
-      await purchases.init();
-      // Mirror RevenueCat truth into the store for snappy UI.
-      const pro = purchases.isProSync();
-      if (purchases.mode === 'revenuecat') {
-        useStore.getState().setPro(pro, 'revenuecat');
-      }
-      purchases.onProChange((p) => {
-        if (purchases.mode === 'revenuecat') useStore.getState().setPro(p, 'revenuecat');
-      });
-      await oneSignal.init();
-      setReady(true);
+      await Promise.all([
+        configureNotificationHandler(),
+        purchases.init().then(() => {
+          // Mirror RevenueCat truth into the store for snappy UI.
+          const pro = purchases.isProSync();
+          if (purchases.mode === 'revenuecat') {
+            useStore.getState().setPro(pro, 'revenuecat');
+          }
+          unsubscribePro = purchases.onProChange((p) => {
+            if (purchases.mode === 'revenuecat') useStore.getState().setPro(p, 'revenuecat');
+          });
+        }),
+        oneSignal.init(),
+      ]);
+      if (active) setReady(true);
     })();
+
+    return () => {
+      active = false;
+      unsubscribePro?.();
+    };
   }, []);
 
   if (!ready) {

@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, type } from '../theme';
@@ -17,8 +17,13 @@ export function StatsScreen({ navigation }: { navigation: any }) {
   const cardRef = useRef<View>(null);
 
   const today = todayKey();
-  const stats = summarizeWeek(Object.values(dayRecords), today);
-  const streak = currentStreak(Object.values(dayRecords), today);
+  const { stats, streak } = useMemo(() => {
+    const records = Object.values(dayRecords);
+    return {
+      stats: summarizeWeek(records, today),
+      streak: currentStreak(records, today),
+    };
+  }, [dayRecords, today]);
 
   const handleShare = async () => {
     analytics.track('share_card_opened', {});

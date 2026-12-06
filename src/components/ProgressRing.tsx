@@ -7,7 +7,7 @@ import { colors, type } from '../theme';
  * Progress ring. react-native-svg has no web build issue for screenshots —
  * but to keep the web demo bulletproof we render a pure-View fallback on web.
  */
-export function ProgressRing({
+export const ProgressRing = React.memo(function ProgressRing({
   progress,
   size = 120,
   label,
@@ -46,7 +46,7 @@ export function ProgressRing({
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center' },

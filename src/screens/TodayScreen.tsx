@@ -40,22 +40,19 @@ export function TodayScreen({ navigation }: { navigation: any }) {
   const [estimate, setEstimate] = useState('30');
 
   const today = todayKey();
-  const active = tasks.filter((t) => !t.done);
-  const doneCount = tasks.filter((t) => t.done).length;
+  const { active, doneTasks } = useMemo(() => {
+    const a: typeof tasks = [];
+    const d: typeof tasks = [];
+    for (let i = 0; i < tasks.length; i++) {
+      if (tasks[i].done) d.push(tasks[i]);
+      else a.push(tasks[i]);
+    }
+    return { active: a, doneTasks: d };
+  }, [tasks]);
+  const doneCount = doneTasks.length;
   const progress = tasks.length === 0 ? 0 : doneCount / tasks.length;
-  const streak = currentStreak(Object.values(dayRecords), today);
+  const streak = useMemo(() => currentStreak(Object.values(dayRecords), today), [dayRecords, today]);
   const plansUsed = plansToday[today] ?? 0;
-
-  const preview = useMemo(
-    () =>
-      planDay(tasks, today, {
-        dayStartHour: settings.dayStartHour,
-        dayEndHour: settings.dayEndHour,
-        focusBlockMin: settings.focusMin,
-        breakMin: settings.breakMin,
-      }),
-    [tasks, today, settings],
-  );
 
   const milestone = streakMilestone(streak);
 
@@ -65,6 +62,12 @@ export function TodayScreen({ navigation }: { navigation: any }) {
       navigation.navigate('Paywall', { reason: 'plan-limit' });
       return;
     }
+    const preview = planDay(tasks, today, {
+      dayStartHour: settings.dayStartHour,
+      dayEndHour: settings.dayEndHour,
+      focusBlockMin: settings.focusMin,
+      breakMin: settings.breakMin,
+    });
     analytics.track('plan_generated', { tasks: tasks.length, score: preview.score });
     useStore.getState().recordPlan(today);
     oneSignal.setStreakTag(streak);
@@ -179,11 +182,9 @@ export function TodayScreen({ navigation }: { navigation: any }) {
           <>
             <Text style={[type.h3, styles.sectionTitle]}>Shipped ({doneCount})</Text>
             <View style={{ gap: spacing.sm }}>
-              {tasks
-                .filter((t) => t.done)
-                .map((t) => (
-                  <TaskRow key={t.id} task={t} onToggle={() => toggleTask(t.id)} onDelete={() => removeTask(t.id)} />
-                ))}
+              {doneTasks.map((t) => (
+                <TaskRow key={t.id} task={t} onToggle={() => toggleTask(t.id)} onDelete={() => removeTask(t.id)} />
+              ))}
             </View>
           </>
         )}

@@ -7,7 +7,7 @@ import { planDay, PlanBlock } from '../engine/planner';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { Card } from '../components/Card';
 
-function BlockCard({ block }: { block: PlanBlock }) {
+const BlockCard = React.memo(function BlockCard({ block }: { block: PlanBlock }) {
   const color = blockColors[block.kind] ?? colors.primary;
   return (
     <View style={styles.blockRow}>
@@ -22,7 +22,7 @@ function BlockCard({ block }: { block: PlanBlock }) {
       </View>
     </View>
   );
-}
+});
 
 export function PlanScreen({ navigation, route }: { navigation: any; route: any }) {
   const date: string = route?.params?.date ?? todayKey();
@@ -41,9 +41,18 @@ export function PlanScreen({ navigation, route }: { navigation: any; route: any 
     [tasks, date, settings],
   );
 
-  const focusMin = plan.blocks
-    .filter((b) => b.kind === 'focus')
-    .reduce((s, b) => s + b.minutes, 0);
+  const { focusMin, focusBlocks } = useMemo(() => {
+    let mins = 0;
+    let count = 0;
+    for (let i = 0; i < plan.blocks.length; i++) {
+      const b = plan.blocks[i];
+      if (b.kind === 'focus') {
+        mins += b.minutes;
+        count += 1;
+      }
+    }
+    return { focusMin: mins, focusBlocks: count };
+  }, [plan.blocks]);
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -64,7 +73,7 @@ export function PlanScreen({ navigation, route }: { navigation: any; route: any 
               <Text style={[type.caption, { color: colors.muted }]}>focused work</Text>
             </View>
             <View>
-              <Text style={[type.stat, { color: colors.text }]}>{plan.blocks.filter((b) => b.kind === 'focus').length}</Text>
+              <Text style={[type.stat, { color: colors.text }]}>{focusBlocks}</Text>
               <Text style={[type.caption, { color: colors.muted }]}>focus blocks</Text>
             </View>
           </View>

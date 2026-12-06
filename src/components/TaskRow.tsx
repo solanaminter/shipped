@@ -15,7 +15,7 @@ const ENERGY_LABEL: Record<string, string> = {
   low: '🍃 light',
 };
 
-export function TaskRow({
+export const TaskRow = React.memo(function TaskRow({
   task,
   onToggle,
   onDelete,
@@ -49,7 +49,7 @@ export function TaskRow({
       </Pressable>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {

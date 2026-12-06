@@ -19,10 +19,22 @@ export function isCompleteDay(r: DayRecord): boolean {
   return r.planned && (r.tasksDone >= 1 || r.focusMin >= 10);
 }
 
-function prevDay(ymd: string): string {
-  const d = new Date(`${ymd}T12:00:00`);
-  d.setDate(d.getDate() - 1);
-  return d.toISOString().slice(0, 10);
+const MS_PER_DAY = 86400000;
+
+function parseEpochDay(ymd: string): number {
+  if (ymd.length === 10 && ymd.charCodeAt(4) === 45 && ymd.charCodeAt(7) === 45) {
+    const y =
+      (ymd.charCodeAt(0) - 48) * 1000 +
+      (ymd.charCodeAt(1) - 48) * 100 +
+      (ymd.charCodeAt(2) - 48) * 10 +
+      (ymd.charCodeAt(3) - 48);
+    const m = (ymd.charCodeAt(5) - 48) * 10 + (ymd.charCodeAt(6) - 48);
+    const d = (ymd.charCodeAt(8) - 48) * 10 + (ymd.charCodeAt(9) - 48);
+    if (y >= 0 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return Date.UTC(y, m - 1, d) / MS_PER_DAY;
+    }
+  }
+  return Math.round(new Date(`${ymd}T12:00:00`).getTime() / MS_PER_DAY);
 }
 
 /**
@@ -30,48 +42,44 @@ function prevDay(ymd: string): string {
  * the streak is still alive until the day ends).
  */
 export function currentStreak(records: DayRecord[], today: string): number {
-  const byDate = new Map(records.map((r) => [r.date, r]));
-  let streak = 0;
-  let day = today;
+  const completeByDay = new Map<number, boolean>();
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    completeByDay.set(parseEpochDay(r.date), isCompleteDay(r));
+  }
+  let day = parseEpochDay(today);
   // If today isn't complete yet, start counting from yesterday — the streak
   // isn't broken until the day ends without a complete ritual.
-  const todayRec = byDate.get(today);
-  if (!todayRec || !isCompleteDay(todayRec)) {
-    day = prevDay(today);
+  if (!completeByDay.get(day)) {
+    day -= 1;
   }
-  while (true) {
-    const rec = byDate.get(day);
-    if (rec && isCompleteDay(rec)) {
-      streak += 1;
-      day = prevDay(day);
-    } else {
-      break;
-    }
+  let streak = 0;
+  while (completeByDay.get(day)) {
+    streak += 1;
+    day -= 1;
   }
   return streak;
 }
 
 export function longestStreak(records: DayRecord[]): number {
-  const dates = [...new Set(records.filter(isCompleteDay).map((r) => r.date))].sort();
-  let best = 0;
-  let run = 0;
-  let prev: string | null = null;
-  for (const d of dates) {
-    if (prev !== null && daysBetween(prev, d) === 1) {
+  const daySet = new Set<number>();
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    if (isCompleteDay(r)) daySet.add(parseEpochDay(r.date));
+  }
+  if (daySet.size === 0) return 0;
+  const days = Array.from(daySet).sort((a, b) => a - b);
+  let best = 1;
+  let run = 1;
+  for (let i = 1; i < days.length; i++) {
+    if (days[i] - days[i - 1] === 1) {
       run += 1;
+      if (run > best) best = run;
     } else {
       run = 1;
     }
-    best = Math.max(best, run);
-    prev = d;
   }
   return best;
-}
-
-function daysBetween(a: string, b: string): number {
-  const da = new Date(`${a}T12:00:00`).getTime();
-  const db = new Date(`${b}T12:00:00`).getTime();
-  return Math.round((db - da) / 86400000);
 }
 
 /** Milestones that trigger celebratory push copy. */

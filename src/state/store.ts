@@ -105,14 +105,14 @@ export const useStore = create<AppState>()(
 
       toggleTask: (id) =>
         set((s) => {
-          const tasks = s.tasks.map((t) =>
-            t.id === id
-              ? { ...t, done: !t.done, completedAt: !t.done ? new Date().toISOString() : undefined }
-              : t,
-          );
-          const toggled = s.tasks.find((t) => t.id === id);
+          let justCompleted = false;
+          const tasks = s.tasks.map((t) => {
+            if (t.id !== id) return t;
+            if (!t.done) justCompleted = true;
+            return { ...t, done: !t.done, completedAt: !t.done ? new Date().toISOString() : undefined };
+          });
           let dayRecords = s.dayRecords;
-          if (toggled && !toggled.done) {
+          if (justCompleted) {
             // Task just completed — credit today's record.
             const key = todayKey();
             const rec = ensureDayRecord(dayRecords, key);
@@ -186,9 +186,5 @@ export const useStore = create<AppState>()(
 
 /** Effective Pro status: RevenueCat wins; dev override only applies in dev mode. */
 export function useIsPro(): boolean {
-  const pro = useStore((s) => s.pro);
-  const devOverride = useStore((s) => s.devProOverride);
-  const source = useStore((s) => s.proSource);
-  if (source === 'revenuecat') return pro;
-  return pro || devOverride;
+  return useStore((s) => (s.proSource === 'revenuecat' ? s.pro : s.pro || s.devProOverride));
 }
